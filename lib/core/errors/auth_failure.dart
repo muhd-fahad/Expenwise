@@ -1,7 +1,8 @@
 class AuthFailure implements Exception {
   final String message;
+  final String? code;
 
-  const AuthFailure(this.message);
+  const AuthFailure(this.message, {this.code});
 
   @override
   String toString() => message;
