@@ -56,7 +56,6 @@ class DefaultFirebaseOptions {
     projectId: 'expenwise-329b3',
     storageBucket: 'expenwise-329b3.firebasestorage.app',
   );
-
   static const FirebaseOptions ios = FirebaseOptions(
     apiKey: 'AIzaSyCAfrWgaVtLFUvGC0Q_X17pfQmOOz2clAY',
     appId: '1:789046326530:ios:0bdbea1b4f4d76947cfe1b',
@@ -65,7 +64,6 @@ class DefaultFirebaseOptions {
     storageBucket: 'expenwise-329b3.firebasestorage.app',
     iosBundleId: 'com.muhdfahad.expenwise',
   );
-
   static const FirebaseOptions macos = FirebaseOptions(
     apiKey: 'AIzaSyCAfrWgaVtLFUvGC0Q_X17pfQmOOz2clAY',
     appId: '1:789046326530:ios:0bdbea1b4f4d76947cfe1b',
