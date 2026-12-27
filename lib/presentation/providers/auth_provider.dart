@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:expenwise/domain/usecases/auth/sign_in_with_google.dart';
 import 'package:flutter/foundation.dart';
 
 import '../../core/errors/auth_failure.dart';
@@ -18,6 +19,7 @@ class AuthProvider extends ChangeNotifier {
   final SignOut _signOut;
   final ResetPassword _resetPassword;
   final WatchAuthState _watchAuthState;
+  final SignInWithGoogle _signInWithGoogle;
 
   AuthProvider({
     required this._signIn,
@@ -25,6 +27,7 @@ class AuthProvider extends ChangeNotifier {
     required this._signOut,
     required this._resetPassword,
     required this._watchAuthState,
+    required this._signInWithGoogle,
   }) {
     _observeAuthState();
   }
@@ -100,6 +103,12 @@ class AuthProvider extends ChangeNotifier {
 
   Future<bool> resetPassword(String email) {
     return _execute(() => _resetPassword(email));
+  }
+
+  // sign in with google
+
+  Future<bool> signInWithGoogle() {
+    return _execute(_signInWithGoogle.call);
   }
 
   // Common operation handler

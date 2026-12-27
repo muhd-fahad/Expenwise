@@ -1,4 +1,6 @@
+import 'package:expenwise/domain/usecases/auth/sign_in_with_google.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -27,7 +29,10 @@ class ExpenwiseApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         Provider<FirebaseAuthDataSource>(
-          create: (_) => FirebaseAuthDataSource(FirebaseAuth.instance),
+          create: (_) => FirebaseAuthDataSource(
+            FirebaseAuth.instance,
+            GoogleSignIn.instance,
+          ),
         ),
 
         Provider<AuthRepository>(
@@ -47,6 +52,7 @@ class ExpenwiseApp extends StatelessWidget {
               signOut: SignOut(repository),
               resetPassword: ResetPassword(repository),
               watchAuthState: WatchAuthState(repository),
+              signInWithGoogle: SignInWithGoogle(repository),
             );
           },
         ),

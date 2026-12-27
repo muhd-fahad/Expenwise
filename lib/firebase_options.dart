@@ -62,6 +62,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '789046326530',
     projectId: 'expenwise-329b3',
     storageBucket: 'expenwise-329b3.firebasestorage.app',
+    iosClientId: '789046326530-88s4cogo4hgqpvmmljda8frdfhctal4t.apps.googleusercontent.com',
     iosBundleId: 'com.muhdfahad.expenwise',
   );
   static const FirebaseOptions macos = FirebaseOptions(
@@ -70,6 +71,7 @@ class DefaultFirebaseOptions {
     messagingSenderId: '789046326530',
     projectId: 'expenwise-329b3',
     storageBucket: 'expenwise-329b3.firebasestorage.app',
+    iosClientId: '789046326530-88s4cogo4hgqpvmmljda8frdfhctal4t.apps.googleusercontent.com',
     iosBundleId: 'com.muhdfahad.expenwise',
   );
 

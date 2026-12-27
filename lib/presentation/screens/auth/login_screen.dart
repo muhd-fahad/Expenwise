@@ -7,6 +7,7 @@ import '../../providers/auth_provider.dart';
 import '../../widgets/auth/auth_layout.dart';
 import '../../widgets/auth/auth_text_field.dart';
 import '../../widgets/auth/auth_submit_button.dart';
+import '../../widgets/auth/google_sign_in_button.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -38,6 +39,26 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!success) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(provider.errorMessage ?? 'Unable to sign in')),
+      );
+    }
+  }
+
+  Future<void> _signInWithGoogle() async {
+    FocusScope.of(context).unfocus();
+
+    final provider = context.read<AuthProvider>();
+
+    final success = await provider.signInWithGoogle();
+
+    if (!mounted) return;
+
+    if (!success) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            provider.errorMessage ?? 'Unable to sign in with Google',
+          ),
+        ),
       );
     }
   }
@@ -107,6 +128,25 @@ class _LoginScreenState extends State<LoginScreen> {
                 label: 'Sign in',
                 isLoading: isLoading,
                 onPressed: _submit,
+              ),
+
+              const SizedBox(height: 24),
+
+              const Row(
+                children: [
+                  Expanded(child: Divider()),
+                  Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 16),
+                    child: Text('or'),
+                  ),
+                  Expanded(child: Divider()),
+                ],
+              ),
+
+              const SizedBox(height: 24),
+
+              GoogleSignInButton(
+                onPressed: isLoading ? null : _signInWithGoogle,
               ),
 
               const SizedBox(height: 16),

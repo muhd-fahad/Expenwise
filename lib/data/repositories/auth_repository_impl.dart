@@ -1,4 +1,5 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../core/errors/auth_failure.dart';
 import '../../domain/entities/auth_user.dart';
@@ -41,11 +42,33 @@ class AuthRepositoryImpl implements AuthRepository {
     return _execute(() => _dataSource.resetPassword(email));
   }
 
+  @override
+  Future<void> signInWithGoogle() {
+    return _execute(_dataSource.signInWithGoogle);
+  }
+
   Future<void> _execute(Future<void> Function() operation) async {
     try {
       await operation();
     } on FirebaseAuthException catch (error) {
       throw _mapException(error);
+    } on GoogleSignInException catch (error) {
+      final message = switch (error.code) {
+        GoogleSignInExceptionCode.canceled => 'Google sign-in was cancelled.',
+
+        GoogleSignInExceptionCode.interrupted =>
+          'Google sign-in was interrupted.',
+
+        GoogleSignInExceptionCode.clientConfigurationError =>
+          'Google sign-in configuration error.',
+
+        GoogleSignInExceptionCode.providerConfigurationError =>
+          'Google authentication is unavailable.',
+
+        _ => 'Unable to sign in with Google.',
+      };
+
+      throw AuthFailure(message, code: error.code.name);
     }
   }
 
@@ -55,7 +78,7 @@ class AuthRepositoryImpl implements AuthRepository {
 
       'invalid-credential' ||
       'user-not-found' ||
-      'wrong-password' => 'Incorrect email or password.',
+      'wrong-password' => 'Invalid authentication credentials.',
 
       'email-already-in-use' => 'An account already exists with this email.',
 
@@ -68,6 +91,9 @@ class AuthRepositoryImpl implements AuthRepository {
       'too-many-requests' => 'Too many attempts. Please try again later.',
 
       'operation-not-allowed' => 'This authentication method is unavailable.',
+
+      'account-exists-with-different-credential' =>
+        'An account already exists using another sign-in method.',
 
       _ => 'Authentication failed. Please try again.',
     };
