@@ -1,8 +1,10 @@
+import 'package:expenwise/data/datasources/preferences_datasource.dart';
 import 'package:expenwise/domain/usecases/auth/sign_in_with_google.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/routes/app_router.dart';
 import 'core/routes/app_routes.dart';
@@ -28,6 +30,12 @@ class ExpenwiseApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        // Local preferences
+        Provider<PreferencesDataSource>(
+          create: (_) => PreferencesDataSource(SharedPreferencesAsync()),
+        ),
+
+        // Authentication data source
         Provider<FirebaseAuthDataSource>(
           create: (_) => FirebaseAuthDataSource(
             FirebaseAuth.instance,
@@ -35,13 +43,19 @@ class ExpenwiseApp extends StatelessWidget {
           ),
         ),
 
+        // Authentication repository
         Provider<AuthRepository>(
           create: (context) =>
               AuthRepositoryImpl(context.read<FirebaseAuthDataSource>()),
         ),
 
-        ChangeNotifierProvider(create: (_) => ThemeProvider()),
+        // Theme state
+        ChangeNotifierProvider(
+          create: (context) =>
+              ThemeProvider(context.read<PreferencesDataSource>())..init(),
+        ),
 
+        // Authentication state
         ChangeNotifierProvider(
           create: (context) {
             final repository = context.read<AuthRepository>();
@@ -57,7 +71,6 @@ class ExpenwiseApp extends StatelessWidget {
           },
         ),
       ],
-
       child: const _AppView(),
     );
   }
