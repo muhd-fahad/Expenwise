@@ -11,12 +11,14 @@ class AuthRepositoryImpl implements AuthRepository {
   const AuthRepositoryImpl(this._dataSource);
 
   @override
-  Stream<AuthUser?> watchAuthState() {
-    return _dataSource.watchAuthState().map((user) {
-      if (user == null) return null;
-
-      return AuthUser(uid: user.uid, email: user.email);
-    });
+  Stream<AuthUser?> watchAuthState() async* {
+    try {
+      await for (final user in _dataSource.watchAuthState()) {
+        yield user == null ? null : AuthUser(uid: user.uid, email: user.email);
+      }
+    } on FirebaseAuthException catch (error) {
+      throw _mapException(error);
+    }
   }
 
   @override
@@ -42,22 +44,34 @@ class AuthRepositoryImpl implements AuthRepository {
   Future<void> _execute(Future<void> Function() operation) async {
     try {
       await operation();
-    } on FirebaseAuthException catch (e) {
-      throw AuthFailure(_getErrorMessage(e.code));
+    } on FirebaseAuthException catch (error) {
+      throw _mapException(error);
     }
   }
 
-  String _getErrorMessage(String code) {
-    return switch (code) {
-      'invalid-email' => 'Enter a valid email address.',
-      'invalid-credential' => 'Incorrect email or password.',
-      'user-not-found' => 'Incorrect email or password.',
+  AuthFailure _mapException(FirebaseAuthException error) {
+    final message = switch (error.code) {
+      'invalid-email' => 'Please enter a valid email address.',
+
+      'invalid-credential' ||
+      'user-not-found' ||
       'wrong-password' => 'Incorrect email or password.',
-      'weak-password' => 'Choose a stronger password.',
-      'email-already-in-use' => 'Unable to create this account.',
-      'network-request-failed' => 'Check your internet connection.',
-      'too-many-requests' => 'Too many attempts. Try again later.',
+
+      'email-already-in-use' => 'An account already exists with this email.',
+
+      'weak-password' => 'Please choose a stronger password.',
+
+      'user-disabled' => 'This account has been disabled.',
+
+      'network-request-failed' => 'Please check your internet connection.',
+
+      'too-many-requests' => 'Too many attempts. Please try again later.',
+
+      'operation-not-allowed' => 'This authentication method is unavailable.',
+
       _ => 'Authentication failed. Please try again.',
     };
+
+    return AuthFailure(message, code: error.code);
   }
 }
