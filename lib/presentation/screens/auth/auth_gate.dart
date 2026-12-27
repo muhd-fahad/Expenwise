@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
 import '../home/home_screen.dart';
+import '../auth/login_screen.dart';
 
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
@@ -18,9 +19,7 @@ class AuthGate extends StatelessWidget {
 
       AuthStatus.authenticated => const HomeScreen(),
 
-      AuthStatus.unauthenticated => const Scaffold(
-        body: Center(child: Text('Login screen')),
-      ),
+      AuthStatus.unauthenticated => const LoginScreen(),
 
       AuthStatus.error => Scaffold(
         body: Center(

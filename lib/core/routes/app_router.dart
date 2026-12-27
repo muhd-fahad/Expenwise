@@ -1,21 +1,21 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../presentation/screens/auth/auth_gate.dart';
+import '../../presentation/screens/auth/register_screen.dart';
+import '../../presentation/screens/auth/forgot_password_screen.dart';
+
 import 'app_routes.dart';
 
 abstract final class AppRouter {
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
-    return switch (settings.name) {
-      AppRoutes.home => MaterialPageRoute(
-        builder: (_) => const AuthGate(),
-        settings: settings,
-      ),
+    final Widget screen = switch (settings.name) {
+      AppRoutes.home => const AuthGate(),
+      AppRoutes.register => const RegisterScreen(),
+      AppRoutes.forgotPassword => const ForgotPasswordScreen(),
 
-      _ => MaterialPageRoute(
-        builder: (_) =>
-            const Scaffold(body: Center(child: Text('Page not found'))),
-        settings: settings,
-      ),
+      _ => const Scaffold(body: Center(child: Text('Page not found'))),
     };
+
+    return MaterialPageRoute(builder: (_) => screen, settings: settings);
   }
 }
