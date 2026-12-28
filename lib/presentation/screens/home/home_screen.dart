@@ -1,3 +1,5 @@
+import 'package:expenwise/core/routes/app_routes.dart';
+import 'package:expenwise/presentation/widgets/profile/profile_avatar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -21,6 +23,18 @@ class HomeScreen extends StatelessWidget {
       appBar: AppBar(
         title: const Text('Expenwise'),
         actions: [
+          IconButton(
+            tooltip: 'Profile',
+            onPressed: () {
+              Navigator.pushNamed(context, AppRoutes.profile);
+            },
+            icon: ProfileAvatar(
+              displayName: profile?.displayName ?? '',
+              photoUrl: profile?.photoUrl,
+              radius: 17,
+            ),
+          ),
+          const SizedBox(width: 8),
           IconButton(
             tooltip: 'Sign out',
             onPressed: authLoading

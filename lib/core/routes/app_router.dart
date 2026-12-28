@@ -1,3 +1,6 @@
+import 'package:expenwise/presentation/screens/profile/edit_profile_screen.dart';
+import 'package:expenwise/presentation/screens/profile/profile_screen.dart';
+import 'package:expenwise/presentation/widgets/auth/protected_route.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../presentation/screens/auth/auth_gate.dart';
@@ -12,6 +15,8 @@ abstract final class AppRouter {
       AppRoutes.home => const AuthGate(),
       AppRoutes.register => const RegisterScreen(),
       AppRoutes.forgotPassword => const ForgotPasswordScreen(),
+      AppRoutes.profile => const ProtectedRoute(child: ProfileScreen()),
+      AppRoutes.editProfile => const ProtectedRoute(child: EditProfileScreen()),
 
       _ => const Scaffold(body: Center(child: Text('Page not found'))),
     };

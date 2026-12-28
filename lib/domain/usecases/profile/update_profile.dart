@@ -1,3 +1,5 @@
+import 'package:expenwise/core/constants/app_currencies.dart';
+
 import '../../../core/errors/profile_failure.dart';
 import '../../repositories/profile_repository.dart';
 
@@ -26,9 +28,7 @@ class UpdateProfile {
       throw const ProfileFailure('Display name is too long.');
     }
 
-    const supportedCurrencies = {'INR', 'USD', 'AED', 'EUR', 'GBP'};
-
-    if (!supportedCurrencies.contains(currency)) {
+    if (!AppCurrencies.isSupported(currency)) {
       throw const ProfileFailure('Unsupported currency.');
     }
 
