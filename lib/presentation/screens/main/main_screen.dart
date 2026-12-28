@@ -8,10 +8,10 @@ import '../../widgets/profile/profile_avatar.dart';
 
 import '../home/home_screen.dart';
 import '../transactions/transactions_screen.dart';
-import '../accounts/accounts_screen.dart';
+import '../categories/categories_screen.dart';
 import '../reports/reports_screen.dart';
 
-enum MainTab { home, transactions, accounts, reports }
+enum MainTab { home, transactions, categories, reports }
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -34,7 +34,7 @@ class _MainScreenState extends State<MainScreen> {
   String get _title => switch (_selectedTab) {
     MainTab.home => 'Expenwise',
     MainTab.transactions => 'Transactions',
-    MainTab.accounts => 'Accounts',
+    MainTab.categories => 'Categories',
     MainTab.reports => 'Reports',
   };
 
@@ -72,7 +72,7 @@ class _MainScreenState extends State<MainScreen> {
             },
           ),
           const TransactionsScreen(),
-          const AccountsScreen(),
+          const CategoriesScreen(),
           const ReportsScreen(),
         ],
       ),
@@ -94,9 +94,9 @@ class _MainScreenState extends State<MainScreen> {
             label: 'History',
           ),
           NavigationDestination(
-            icon: Icon(Icons.account_balance_wallet_outlined),
-            selectedIcon: Icon(Icons.account_balance_wallet),
-            label: 'Accounts',
+            icon: Icon(Icons.category_outlined),
+            selectedIcon: Icon(Icons.category),
+            label: 'Categories',
           ),
           NavigationDestination(
             icon: Icon(Icons.bar_chart_outlined),
