@@ -1,92 +1,147 @@
-import 'package:expenwise/core/routes/app_routes.dart';
-import 'package:expenwise/presentation/widgets/profile/profile_avatar.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
 
-import '../../providers/auth_provider.dart';
 import '../../providers/profile_provider.dart';
+import '../../widgets/common/empty_state.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  final VoidCallback onViewTransactions;
+
+  const HomeScreen({super.key, required this.onViewTransactions});
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     final profile = context.select(
       (ProfileProvider provider) => provider.profile,
     );
 
-    final authLoading = context.select(
-      (AuthProvider provider) => provider.isLoading,
-    );
+    final currencyCode = profile?.currencyCode ?? 'INR';
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Expenwise'),
-        actions: [
-          IconButton(
-            tooltip: 'Profile',
-            onPressed: () {
-              Navigator.pushNamed(context, AppRoutes.profile);
-            },
-            icon: ProfileAvatar(
-              displayName: profile?.displayName ?? '',
-              photoUrl: profile?.photoUrl,
-              radius: 17,
+    final formatter = NumberFormat.simpleCurrency(name: currencyCode);
+
+    // Temporary values until financial features are ready.
+    final balance = formatter.format(0);
+    final income = formatter.format(0);
+    final expenses = formatter.format(0);
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text('Welcome back', style: theme.textTheme.bodyMedium),
+        const SizedBox(height: 4),
+        Text(
+          profile?.displayName ?? 'User',
+          style: theme.textTheme.headlineSmall,
+        ),
+        const SizedBox(height: 24),
+
+        Card(
+          color: theme.colorScheme.primary,
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Total balance',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  balance,
+                  style: theme.textTheme.headlineLarge?.copyWith(
+                    color: theme.colorScheme.onPrimary,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 8),
-          IconButton(
-            tooltip: 'Sign out',
-            onPressed: authLoading
-                ? null
-                : () async {
-                    final auth = context.read<AuthProvider>();
+        ),
 
-                    final success = await auth.signOut();
+        const SizedBox(height: 16),
 
-                    if (!context.mounted) return;
-
-                    if (!success) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            auth.errorMessage ?? 'Unable to sign out.',
-                          ),
-                        ),
-                      );
-                    }
-                  },
-            icon: const Icon(Icons.logout),
-          ),
-        ],
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const CircleAvatar(
-                radius: 36,
-                child: Icon(Icons.person_outline, size: 36),
+        Row(
+          children: [
+            Expanded(
+              child: _SummaryCard(
+                label: 'Income',
+                amount: income,
+                icon: Icons.south_west,
               ),
-
-              const SizedBox(height: 16),
-
-              Text(
-                profile?.displayName ?? 'User',
-                style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _SummaryCard(
+                label: 'Expenses',
+                amount: expenses,
+                icon: Icons.north_east,
               ),
+            ),
+          ],
+        ),
 
-              const SizedBox(height: 8),
+        const SizedBox(height: 24),
 
-              Text(profile?.email ?? 'No email'),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Recent transactions',
+                style: theme.textTheme.titleMedium,
+              ),
+            ),
+            TextButton(
+              onPressed: onViewTransactions,
+              child: const Text('View all'),
+            ),
+          ],
+        ),
 
-              const SizedBox(height: 8),
+        const EmptyState(
+          icon: Icons.receipt_long_outlined,
+          title: 'No transactions yet',
+          description:
+              'Your recent financial activity '
+              'will appear here.',
+        ),
+      ],
+    );
+  }
+}
 
-              Text('Currency: ${profile?.currencyCode ?? 'INR'}'),
-            ],
-          ),
+class _SummaryCard extends StatelessWidget {
+  final String label;
+  final String amount;
+  final IconData icon;
+
+  const _SummaryCard({
+    required this.label,
+    required this.amount,
+    required this.icon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon),
+            const SizedBox(height: 12),
+            Text(label, style: theme.textTheme.bodyMedium),
+            const SizedBox(height: 4),
+            Text(amount, style: theme.textTheme.titleLarge),
+          ],
         ),
       ),
     );

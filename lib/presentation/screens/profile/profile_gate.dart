@@ -1,8 +1,8 @@
+import 'package:expenwise/presentation/screens/main/main_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/profile_provider.dart';
-import '../home/home_screen.dart';
 
 class ProfileGate extends StatelessWidget {
   const ProfileGate({super.key});
@@ -16,7 +16,7 @@ class ProfileGate extends StatelessWidget {
         body: Center(child: CircularProgressIndicator()),
       ),
 
-      ProfileStatus.loaded => const HomeScreen(),
+      ProfileStatus.loaded => MainScreen(key: ValueKey(provider.profile!.uid)),
 
       ProfileStatus.error => Scaffold(
         body: Center(
