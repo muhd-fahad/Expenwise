@@ -1,5 +1,13 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:expenwise/data/datasources/firestore_profile_datasource.dart';
 import 'package:expenwise/data/datasources/preferences_datasource.dart';
+import 'package:expenwise/data/repositories/profile_repository_impl.dart';
+import 'package:expenwise/domain/repositories/profile_repository.dart';
 import 'package:expenwise/domain/usecases/auth/sign_in_with_google.dart';
+import 'package:expenwise/domain/usecases/profile/ensure_profile.dart';
+import 'package:expenwise/domain/usecases/profile/update_profile.dart';
+import 'package:expenwise/domain/usecases/profile/watch_profile.dart';
+import 'package:expenwise/presentation/providers/profile_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,10 +51,19 @@ class ExpenwiseApp extends StatelessWidget {
           ),
         ),
 
+        Provider<FirestoreProfileDataSource>(
+          create: (_) => FirestoreProfileDataSource(FirebaseFirestore.instance),
+        ),
+
         // Authentication repository
         Provider<AuthRepository>(
           create: (context) =>
               AuthRepositoryImpl(context.read<FirebaseAuthDataSource>()),
+        ),
+
+        Provider<ProfileRepository>(
+          create: (context) =>
+              ProfileRepositoryImpl(context.read<FirestoreProfileDataSource>()),
         ),
 
         // Theme state
@@ -68,6 +85,21 @@ class ExpenwiseApp extends StatelessWidget {
               watchAuthState: WatchAuthState(repository),
               signInWithGoogle: SignInWithGoogle(repository),
             );
+          },
+        ),
+
+        ChangeNotifierProxyProvider<AuthProvider, ProfileProvider>(
+          create: (context) {
+            final repository = context.read<ProfileRepository>();
+
+            return ProfileProvider(
+              ensureProfile: EnsureProfile(repository),
+              watchProfile: WatchProfile(repository),
+              updateProfile: UpdateProfile(repository),
+            );
+          },
+          update: (context, auth, profile) {
+            return profile!..syncUser(auth.user);
           },
         ),
       ],

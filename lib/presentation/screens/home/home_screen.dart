@@ -1,27 +1,33 @@
-import 'package:expenwise/presentation/providers/theme_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
+import '../../providers/profile_provider.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.watch<AuthProvider>();
-    final themeMode = context.select(
-      (ThemeProvider provider) => provider.themeMode,
+    final profile = context.select(
+      (ProfileProvider provider) => provider.profile,
     );
+
+    final authLoading = context.select(
+      (AuthProvider provider) => provider.isLoading,
+    );
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Expenwise'),
         actions: [
           IconButton(
             tooltip: 'Sign out',
-            onPressed: auth.isLoading
+            onPressed: authLoading
                 ? null
                 : () async {
+                    final auth = context.read<AuthProvider>();
+
                     final success = await auth.signOut();
 
                     if (!context.mounted) return;
@@ -30,7 +36,7 @@ class HomeScreen extends StatelessWidget {
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            auth.errorMessage ?? 'Unable to sign out',
+                            auth.errorMessage ?? 'Unable to sign out.',
                           ),
                         ),
                       );
@@ -40,33 +46,34 @@ class HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: Column(
-        children: [
-          Center(child: Text('Welcome, ${auth.user?.email ?? 'User'}')),
-          SegmentedButton<ThemeMode>(
-            segments: const [
-              ButtonSegment(
-                value: ThemeMode.light,
-                icon: Icon(Icons.light_mode_outlined),
-                label: Text('Light'),
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const CircleAvatar(
+                radius: 36,
+                child: Icon(Icons.person_outline, size: 36),
               ),
-              ButtonSegment(
-                value: ThemeMode.system,
-                icon: Icon(Icons.settings_outlined),
-                label: Text('System'),
+
+              const SizedBox(height: 16),
+
+              Text(
+                profile?.displayName ?? 'User',
+                style: Theme.of(context).textTheme.headlineSmall,
               ),
-              ButtonSegment(
-                value: ThemeMode.dark,
-                icon: Icon(Icons.dark_mode_outlined),
-                label: Text('Dark'),
-              ),
+
+              const SizedBox(height: 8),
+
+              Text(profile?.email ?? 'No email'),
+
+              const SizedBox(height: 8),
+
+              Text('Currency: ${profile?.currencyCode ?? 'INR'}'),
             ],
-            selected: {themeMode},
-            onSelectionChanged: (selection) {
-              context.read<ThemeProvider>().setThemeMode(selection.first);
-            },
           ),
-        ],
+        ),
       ),
     );
   }

@@ -1,8 +1,8 @@
+import 'package:expenwise/presentation/screens/profile/profile_gate.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
-import '../home/home_screen.dart';
 import '../auth/login_screen.dart';
 
 class AuthGate extends StatelessWidget {
@@ -17,7 +17,7 @@ class AuthGate extends StatelessWidget {
         body: Center(child: CircularProgressIndicator()),
       ),
 
-      AuthStatus.authenticated => const HomeScreen(),
+      AuthStatus.authenticated => const ProfileGate(),
 
       AuthStatus.unauthenticated => const LoginScreen(),
 
