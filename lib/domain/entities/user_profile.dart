@@ -4,8 +4,8 @@ class UserProfile {
   final String? email;
   final String? photoUrl;
   final String currencyCode;
-  final DateTime createdAt;
-  final DateTime updatedAt;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   const UserProfile({
     required this.uid,

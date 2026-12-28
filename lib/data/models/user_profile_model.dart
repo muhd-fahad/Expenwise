@@ -8,8 +8,8 @@ class UserProfileModel {
   final String? email;
   final String? photoUrl;
   final String currencyCode;
-  final DateTime createdAt;
-  final DateTime updatedAt;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
 
   const UserProfileModel({
     required this.uid,
@@ -36,8 +36,8 @@ class UserProfileModel {
       email: data['email'] as String?,
       photoUrl: data['photoUrl'] as String?,
       currencyCode: data['currencyCode'] as String,
-      createdAt: (data['createdAt'] as Timestamp).toDate(),
-      updatedAt: (data['updatedAt'] as Timestamp).toDate(),
+      createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
+      updatedAt: (data['updatedAt'] as Timestamp?)?.toDate(),
     );
   }
 
@@ -47,8 +47,12 @@ class UserProfileModel {
       'email': email,
       'photoUrl': photoUrl,
       'currencyCode': currencyCode,
-      'createdAt': Timestamp.fromDate(createdAt),
-      'updatedAt': Timestamp.fromDate(updatedAt),
+      'createdAt': createdAt == null
+          ? FieldValue.serverTimestamp()
+          : Timestamp.fromDate(createdAt!),
+      'updatedAt': updatedAt == null
+          ? FieldValue.serverTimestamp()
+          : Timestamp.fromDate(updatedAt!),
     };
   }
 
