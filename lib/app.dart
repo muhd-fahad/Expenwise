@@ -1,12 +1,21 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:expenwise/data/datasources/firestore_category_datasource.dart';
 import 'package:expenwise/data/datasources/firestore_profile_datasource.dart';
 import 'package:expenwise/data/datasources/preferences_datasource.dart';
+import 'package:expenwise/data/repositories/category_repository_impl.dart';
 import 'package:expenwise/data/repositories/profile_repository_impl.dart';
+import 'package:expenwise/domain/repositories/category_repository.dart';
 import 'package:expenwise/domain/repositories/profile_repository.dart';
 import 'package:expenwise/domain/usecases/auth/sign_in_with_google.dart';
+import 'package:expenwise/domain/usecases/category/add_category.dart';
+import 'package:expenwise/domain/usecases/category/archive_category.dart';
+import 'package:expenwise/domain/usecases/category/ensure_default_categories.dart';
+import 'package:expenwise/domain/usecases/category/update_category.dart';
+import 'package:expenwise/domain/usecases/category/watch_categories.dart';
 import 'package:expenwise/domain/usecases/profile/ensure_profile.dart';
 import 'package:expenwise/domain/usecases/profile/update_profile.dart';
 import 'package:expenwise/domain/usecases/profile/watch_profile.dart';
+import 'package:expenwise/presentation/providers/category_provider.dart';
 import 'package:expenwise/presentation/providers/profile_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:google_sign_in/google_sign_in.dart';
@@ -38,6 +47,8 @@ class ExpenwiseApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
+        // Data sources
+
         // Local preferences
         Provider<PreferencesDataSource>(
           create: (_) => PreferencesDataSource(SharedPreferencesAsync()),
@@ -55,6 +66,13 @@ class ExpenwiseApp extends StatelessWidget {
           create: (_) => FirestoreProfileDataSource(FirebaseFirestore.instance),
         ),
 
+        Provider<FirestoreCategoryDataSource>(
+          create: (_) =>
+              FirestoreCategoryDataSource(FirebaseFirestore.instance),
+        ),
+
+        // Repositories
+
         // Authentication repository
         Provider<AuthRepository>(
           create: (context) =>
@@ -65,6 +83,14 @@ class ExpenwiseApp extends StatelessWidget {
           create: (context) =>
               ProfileRepositoryImpl(context.read<FirestoreProfileDataSource>()),
         ),
+
+        Provider<CategoryRepository>(
+          create: (context) => CategoryRepositoryImpl(
+            context.read<FirestoreCategoryDataSource>(),
+          ),
+        ),
+
+        // State management
 
         // Theme state
         ChangeNotifierProvider(
@@ -100,6 +126,32 @@ class ExpenwiseApp extends StatelessWidget {
           },
           update: (context, auth, profile) {
             return profile!..syncUser(auth.user);
+          },
+        ),
+
+        ChangeNotifierProxyProvider<ProfileProvider, CategoryProvider>(
+          create: (context) {
+            final repository = context.read<CategoryRepository>();
+
+            return CategoryProvider(
+              ensureDefaultCategories: EnsureDefaultCategories(repository),
+
+              watchCategories: WatchCategories(repository),
+
+              addCategory: AddCategory(repository),
+
+              updateCategory: UpdateCategory(repository),
+
+              archiveCategory: ArchiveCategory(repository),
+            );
+          },
+
+          update: (context, profile, category) {
+            final uid = profile.status == ProfileStatus.loaded
+                ? profile.profile?.uid
+                : null;
+
+            return category!..syncUser(uid);
           },
         ),
       ],
