@@ -1,0 +1,318 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================================
+    // AUTHENTICATION
+    // =========================================
+
+    function isOwner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid;
+    }
+
+    // =========================================
+    // COMMON VALIDATION
+    // =========================================
+
+    function validCurrency(currency) {
+      return currency in [
+        'INR',
+        'USD',
+        'AED',
+        'EUR',
+        'GBP'
+      ];
+    }
+
+    function validType(type) {
+      return type in ['income', 'expense'];
+    }
+
+    // =========================================
+    // PROFILE VALIDATION
+    // =========================================
+
+    function validProfile(data) {
+      return data.keys().hasAll([
+          'displayName',
+          'email',
+          'photoUrl',
+          'currencyCode',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'displayName',
+          'email',
+          'photoUrl',
+          'currencyCode',
+          'currencyLocked',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.displayName is string
+        && data.displayName.size() > 0
+        && data.displayName.size() <= 60
+        && (data.email == null || data.email is string)
+        && (data.photoUrl == null || data.photoUrl is string)
+        && validCurrency(data.currencyCode)
+        && data.get('currencyLocked', false) is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================
+    // CATEGORY VALIDATION
+    // =========================================
+
+    function validCategory(data) {
+      return data.keys().hasAll([
+          'name',
+          'type',
+          'iconKey',
+          'colorValue',
+          'isArchived',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'name',
+          'type',
+          'iconKey',
+          'colorValue',
+          'isArchived',
+          'createdAt'
+        ])
+        && data.name is string
+        && data.name.size() > 0
+        && data.name.size() <= 40
+        && validType(data.type)
+        && data.iconKey is string
+        && data.iconKey.size() > 0
+        && data.iconKey.size() <= 40
+        && data.colorValue is int
+        && data.colorValue >= 0
+        && data.colorValue <= 4294967295
+        && data.isArchived is bool
+        && data.createdAt is timestamp;
+    }
+
+    // =========================================
+    // TRANSACTION VALIDATION
+    // =========================================
+
+    function validTransaction(data) {
+      return data.keys().hasAll([
+          'title',
+          'amountMinor',
+          'type',
+          'categoryId',
+          'currencyCode',
+          'occurredAt',
+          'note',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title',
+          'amountMinor',
+          'type',
+          'categoryId',
+          'currencyCode',
+          'occurredAt',
+          'note',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 100
+        && data.amountMinor is int
+        && data.amountMinor > 0
+        && data.amountMinor <= 99999999999
+        && validType(data.type)
+        && data.categoryId is string
+        && data.categoryId.size() > 0
+        && data.categoryId.size() <= 128
+        && data.categoryId.matches('^[^/]+$')
+        && validCurrency(data.currencyCode)
+        && data.occurredAt is timestamp
+        && data.note is string
+        && data.note.size() <= 500
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // =========================================
+    // DATABASE RELATIONSHIP VALIDATION
+    // =========================================
+
+    function validCategoryReference(
+      uid,
+      data,
+      allowArchived
+    ) {
+      let categoryPath =
+        /databases/$(database)/documents/users/$(uid)/categories/$(data.categoryId);
+
+      return exists(categoryPath)
+        && get(categoryPath).data.type == data.type
+        && (
+          allowArchived ||
+          get(categoryPath).data.isArchived == false
+        );
+    }
+
+    function validProfileCurrency(uid, data) {
+      let profilePath =
+        /databases/$(database)/documents/users/$(uid);
+
+      return getAfter(profilePath).data.currencyCode
+          == data.currencyCode
+        && getAfter(profilePath).data
+          .get('currencyLocked', false) == true;
+    }
+
+    // =========================================
+    // USER PROFILE
+    // =========================================
+
+    match /users/{uid} {
+
+      allow get: if isOwner(uid);
+
+      allow create: if isOwner(uid)
+        && validProfile(request.resource.data)
+        && request.resource.data
+          .get('currencyLocked', false) == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if isOwner(uid)
+        && validProfile(request.resource.data)
+        && request.resource.data
+          .diff(resource.data)
+          .affectedKeys()
+          .hasOnly([
+            'displayName',
+            'currencyCode',
+            'currencyLocked',
+            'updatedAt'
+          ])
+        && request.resource.data.updatedAt == request.time
+
+        // Once locked, currency cannot change
+        // and the lock cannot be removed.
+
+        && (
+          resource.data.get('currencyLocked', false) == false
+          || (
+            request.resource.data.currencyCode
+              == resource.data.currencyCode
+            && request.resource.data
+              .get('currencyLocked', false) == true
+          )
+        )
+
+        // Locking the currency must preserve its
+        // existing currency code.
+
+        && (
+          request.resource.data
+            .get('currencyLocked', false) == false
+          || request.resource.data.currencyCode
+            == resource.data.currencyCode
+        );
+
+      allow list, delete: if false;
+
+      // =======================================
+      // CATEGORIES
+      // =======================================
+
+      match /categories/{categoryId} {
+
+        allow get, list: if isOwner(uid);
+
+        allow create: if isOwner(uid)
+          && validCategory(request.resource.data)
+          && request.resource.data.isArchived == false
+          && request.resource.data.createdAt == request.time;
+
+        allow update: if isOwner(uid)
+          && validCategory(request.resource.data)
+          && request.resource.data
+            .diff(resource.data)
+            .affectedKeys()
+            .hasOnly([
+              'name',
+              'iconKey',
+              'colorValue',
+              'isArchived'
+            ]);
+
+        allow delete: if false;
+      }
+
+      // =======================================
+      // FINANCIAL TRANSACTIONS
+      // =======================================
+
+      match /transactions/{transactionId} {
+
+        allow get, list: if isOwner(uid);
+
+        allow create: if isOwner(uid)
+          && validTransaction(request.resource.data)
+          && validProfileCurrency(
+            uid,
+            request.resource.data
+          )
+          && validCategoryReference(
+            uid,
+            request.resource.data,
+            false
+          )
+          && request.resource.data.createdAt == request.time
+          && request.resource.data.updatedAt == request.time;
+
+        allow update: if isOwner(uid)
+          && validTransaction(request.resource.data)
+          && validProfileCurrency(
+            uid,
+            request.resource.data
+          )
+          && validCategoryReference(
+            uid,
+            request.resource.data,
+            request.resource.data.categoryId
+              == resource.data.categoryId
+          )
+          && request.resource.data
+            .diff(resource.data)
+            .affectedKeys()
+            .hasOnly([
+              'title',
+              'amountMinor',
+              'type',
+              'categoryId',
+              'occurredAt',
+              'note',
+              'updatedAt'
+            ])
+          && request.resource.data.updatedAt == request.time;
+
+        allow delete: if isOwner(uid);
+      }
+    }
+
+    // =========================================
+    // DENY ALL OTHER ACCESS
+    // =========================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
