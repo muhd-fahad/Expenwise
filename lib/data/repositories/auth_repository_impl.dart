@@ -15,7 +15,14 @@ class AuthRepositoryImpl implements AuthRepository {
   Stream<AuthUser?> watchAuthState() async* {
     try {
       await for (final user in _dataSource.watchAuthState()) {
-        yield user == null ? null : AuthUser(uid: user.uid, email: user.email);
+        yield user == null
+            ? null
+            : AuthUser(
+                uid: user.uid,
+                email: user.email,
+                displayName: user.displayName,
+                photoUrl: user.photoURL,
+              );
       }
     } on FirebaseAuthException catch (error) {
       throw _mapException(error);
