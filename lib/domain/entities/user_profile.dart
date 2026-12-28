@@ -4,6 +4,7 @@ class UserProfile {
   final String? email;
   final String? photoUrl;
   final String currencyCode;
+  final bool currencyLocked;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 
@@ -13,6 +14,7 @@ class UserProfile {
     required this.email,
     this.photoUrl,
     required this.currencyCode,
+    this.currencyLocked = false,
     required this.createdAt,
     required this.updatedAt,
   });

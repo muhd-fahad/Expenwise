@@ -1,11 +1,14 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:expenwise/data/datasources/firestore_category_datasource.dart';
 import 'package:expenwise/data/datasources/firestore_profile_datasource.dart';
+import 'package:expenwise/data/datasources/firestore_transaction_datasource.dart';
 import 'package:expenwise/data/datasources/preferences_datasource.dart';
 import 'package:expenwise/data/repositories/category_repository_impl.dart';
 import 'package:expenwise/data/repositories/profile_repository_impl.dart';
+import 'package:expenwise/data/repositories/transaction_repository_impl.dart';
 import 'package:expenwise/domain/repositories/category_repository.dart';
 import 'package:expenwise/domain/repositories/profile_repository.dart';
+import 'package:expenwise/domain/repositories/transaction_repository.dart';
 import 'package:expenwise/domain/usecases/auth/sign_in_with_google.dart';
 import 'package:expenwise/domain/usecases/category/add_category.dart';
 import 'package:expenwise/domain/usecases/category/archive_category.dart';
@@ -15,8 +18,14 @@ import 'package:expenwise/domain/usecases/category/watch_categories.dart';
 import 'package:expenwise/domain/usecases/profile/ensure_profile.dart';
 import 'package:expenwise/domain/usecases/profile/update_profile.dart';
 import 'package:expenwise/domain/usecases/profile/watch_profile.dart';
+import 'package:expenwise/domain/usecases/transaction/add_transaction.dart';
+import 'package:expenwise/domain/usecases/transaction/calculate_financial_summary.dart';
+import 'package:expenwise/domain/usecases/transaction/delete_transaction.dart';
+import 'package:expenwise/domain/usecases/transaction/update_transaction.dart';
+import 'package:expenwise/domain/usecases/transaction/watch_transactions.dart';
 import 'package:expenwise/presentation/providers/category_provider.dart';
 import 'package:expenwise/presentation/providers/profile_provider.dart';
+import 'package:expenwise/presentation/providers/transaction_provider.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
@@ -71,6 +80,11 @@ class ExpenwiseApp extends StatelessWidget {
               FirestoreCategoryDataSource(FirebaseFirestore.instance),
         ),
 
+        Provider<FirestoreTransactionDataSource>(
+          create: (_) =>
+              FirestoreTransactionDataSource(FirebaseFirestore.instance),
+        ),
+
         // Repositories
 
         // Authentication repository
@@ -87,6 +101,12 @@ class ExpenwiseApp extends StatelessWidget {
         Provider<CategoryRepository>(
           create: (context) => CategoryRepositoryImpl(
             context.read<FirestoreCategoryDataSource>(),
+          ),
+        ),
+
+        Provider<TransactionRepository>(
+          create: (context) => TransactionRepositoryImpl(
+            context.read<FirestoreTransactionDataSource>(),
           ),
         ),
 
@@ -152,6 +172,33 @@ class ExpenwiseApp extends StatelessWidget {
                 : null;
 
             return category!..syncUser(uid);
+          },
+        ),
+
+        ChangeNotifierProxyProvider<ProfileProvider, TransactionProvider>(
+          create: (context) {
+            final repository = context.read<TransactionRepository>();
+
+            return TransactionProvider(
+              watchTransactions: WatchTransactions(repository),
+
+              addTransaction: AddTransaction(repository),
+
+              updateTransaction: UpdateTransaction(repository),
+
+              deleteTransaction: DeleteTransaction(repository),
+
+              calculateSummary: const CalculateFinancialSummary(),
+            );
+          },
+
+          update: (context, profile, transactions) {
+            final user = profile.status == ProfileStatus.loaded
+                ? profile.profile
+                : null;
+
+            return transactions!
+              ..syncUser(uid: user?.uid, currencyCode: user?.currencyCode);
           },
         ),
       ],

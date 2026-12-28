@@ -10,6 +10,7 @@ class UserProfileModel {
   final String currencyCode;
   final DateTime? createdAt;
   final DateTime? updatedAt;
+  final bool currencyLocked;
 
   const UserProfileModel({
     required this.uid,
@@ -19,6 +20,7 @@ class UserProfileModel {
     required this.currencyCode,
     required this.createdAt,
     required this.updatedAt,
+    this.currencyLocked = false,
   });
 
   factory UserProfileModel.fromFirestore(
@@ -38,6 +40,7 @@ class UserProfileModel {
       currencyCode: data['currencyCode'] as String,
       createdAt: (data['createdAt'] as Timestamp?)?.toDate(),
       updatedAt: (data['updatedAt'] as Timestamp?)?.toDate(),
+      currencyLocked: data['currencyLocked'] as bool? ?? false,
     );
   }
 
@@ -53,6 +56,7 @@ class UserProfileModel {
       'updatedAt': updatedAt == null
           ? FieldValue.serverTimestamp()
           : Timestamp.fromDate(updatedAt!),
+      'currencyLocked': currencyLocked,
     };
   }
 
@@ -65,6 +69,7 @@ class UserProfileModel {
       currencyCode: profile.currencyCode,
       createdAt: profile.createdAt,
       updatedAt: profile.updatedAt,
+      currencyLocked: profile.currencyLocked,
     );
   }
 
@@ -77,6 +82,7 @@ class UserProfileModel {
       currencyCode: currencyCode,
       createdAt: createdAt,
       updatedAt: updatedAt,
+      currencyLocked: currencyLocked,
     );
   }
 }

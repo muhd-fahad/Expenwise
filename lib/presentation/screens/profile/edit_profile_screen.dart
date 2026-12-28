@@ -37,10 +37,14 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     FocusScope.of(context).unfocus();
 
     final provider = context.read<ProfileProvider>();
+    final profile = provider.profile;
+    if (profile == null) return;
 
     final success = await provider.updateProfile(
       displayName: _nameController.text.trim(),
-      currencyCode: _currencyCode,
+      currencyCode: profile.currencyLocked
+          ? profile.currencyCode
+          : _currencyCode,
     );
 
     if (!mounted) return;
@@ -151,7 +155,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       ),
                     )
                     .toList(),
-                onChanged: isUpdating
+                onChanged: isUpdating || profile.currencyLocked
                     ? null
                     : (value) {
                         if (value == null) return;
@@ -161,6 +165,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         });
                       },
               ),
+              if (profile.currencyLocked) ...[
+                const SizedBox(height: 8),
+
+                Text(
+                  'Currency cannot be changed after recording '
+                  'your first transaction.',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ],
 
               const SizedBox(height: 32),
 
