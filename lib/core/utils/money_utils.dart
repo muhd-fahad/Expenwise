@@ -37,4 +37,17 @@ abstract final class MoneyUtils {
   static bool isValidAmount(int amountMinor) {
     return amountMinor > 0 && amountMinor <= maxAmountMinor;
   }
+
+  static String toEditableAmount(int amountMinor) {
+    final absolute = amountMinor.abs();
+
+    final wholePart = absolute ~/ minorUnitFactor;
+
+    final decimalPart = absolute % minorUnitFactor;
+
+    final sign = amountMinor < 0 ? '-' : '';
+
+    return '$sign$wholePart.'
+        '${decimalPart.toString().padLeft(2, '0')}';
+  }
 }

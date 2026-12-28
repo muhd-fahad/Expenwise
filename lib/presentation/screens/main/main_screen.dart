@@ -1,3 +1,6 @@
+import 'package:expenwise/domain/enums/transaction_type.dart';
+import 'package:expenwise/presentation/providers/category_provider.dart';
+import 'package:expenwise/presentation/providers/transaction_provider.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -22,6 +25,8 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   MainTab _selectedTab = MainTab.home;
+  bool get _showTransactionAction =>
+      _selectedTab == MainTab.home || _selectedTab == MainTab.transactions;
 
   void _changeTab(MainTab tab) {
     if (_selectedTab == tab) return;
@@ -38,10 +43,32 @@ class _MainScreenState extends State<MainScreen> {
     MainTab.reports => 'Reports',
   };
 
+  Future<void> _openTransactionForm() async {
+    final created = await Navigator.pushNamed<bool>(
+      context,
+      AppRoutes.transactionForm,
+      arguments: TransactionType.expense,
+    );
+
+    if (!mounted || created != true) return;
+
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Transaction created')));
+  }
+
   @override
   Widget build(BuildContext context) {
     final profile = context.select(
       (ProfileProvider provider) => provider.profile,
+    );
+
+    final transactionsReady = context.select(
+      (TransactionProvider provider) =>
+          provider.status == TransactionStatus.loaded && !provider.isSaving,
+    );
+
+    final categoriesReady = context.select(
+      (CategoryProvider provider) => provider.status == CategoryStatus.loaded,
     );
 
     return Scaffold(
@@ -105,6 +132,15 @@ class _MainScreenState extends State<MainScreen> {
           ),
         ],
       ),
+
+      floatingActionButton:
+          _showTransactionAction && transactionsReady && categoriesReady
+          ? FloatingActionButton.extended(
+              onPressed: _openTransactionForm,
+              icon: const Icon(Icons.add),
+              label: const Text('Transaction'),
+            )
+          : null,
     );
   }
 }

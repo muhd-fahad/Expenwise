@@ -1,8 +1,11 @@
 import 'package:expenwise/domain/entities/category.dart';
+import 'package:expenwise/domain/entities/financial_transaction.dart';
 import 'package:expenwise/domain/enums/transaction_type.dart';
 import 'package:expenwise/presentation/screens/categories/category_form_screen.dart';
 import 'package:expenwise/presentation/screens/profile/edit_profile_screen.dart';
 import 'package:expenwise/presentation/screens/profile/profile_screen.dart';
+import 'package:expenwise/presentation/screens/transactions/transaction_details_screen.dart';
+import 'package:expenwise/presentation/screens/transactions/transaction_form_screen.dart';
 import 'package:expenwise/presentation/widgets/auth/protected_route.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,6 +28,27 @@ abstract final class AppRouter {
           Category category => CategoryFormScreen(category: category),
           TransactionType type => CategoryFormScreen(initialType: type),
           _ => const CategoryFormScreen(),
+        },
+      ),
+      AppRoutes.transactionForm => ProtectedRoute(
+        child: switch (settings.arguments) {
+          FinancialTransaction transaction => TransactionFormScreen(
+            transaction: transaction,
+          ),
+
+          TransactionType type => TransactionFormScreen(initialType: type),
+
+          _ => const TransactionFormScreen(),
+        },
+      ),
+
+      AppRoutes.transactionDetails => ProtectedRoute(
+        child: switch (settings.arguments) {
+          String id when id.isNotEmpty => TransactionDetailsScreen(
+            transactionId: id,
+          ),
+
+          _ => const Scaffold(body: Center(child: Text('Invalid transaction'))),
         },
       ),
 

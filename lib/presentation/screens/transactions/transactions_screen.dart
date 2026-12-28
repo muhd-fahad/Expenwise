@@ -1,3 +1,4 @@
+import 'package:expenwise/core/routes/app_routes.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -19,6 +20,19 @@ class TransactionsScreen extends StatefulWidget {
 
 class _TransactionsScreenState extends State<TransactionsScreen> {
   TransactionFilter _selectedFilter = TransactionFilter.all;
+
+  Future<void> _openTransactionDetails(String transactionId) async {
+    final deleted = await Navigator.pushNamed<bool>(
+      context,
+      AppRoutes.transactionDetails,
+      arguments: transactionId,
+    );
+
+    if (!mounted || deleted != true) return;
+
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Transaction deleted')));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +111,17 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
                   separatorBuilder: (context, index) =>
                       const Divider(height: 1),
                   itemBuilder: (context, index) {
-                    return TransactionTile(transaction: transactions[index]);
+                    final transaction = transactions[index];
+
+                    return TransactionTile(
+                      key: ValueKey(transaction.id),
+
+                      transaction: transaction,
+
+                      onTap: () {
+                        _openTransactionDetails(transaction.id);
+                      },
+                    );
                   },
                 ),
         ),
