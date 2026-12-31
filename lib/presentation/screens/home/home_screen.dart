@@ -1,8 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:intl/intl.dart';
+
+import '../../../core/routes/app_routes.dart';
+import '../../../core/utils/money_formatter.dart';
 
 import '../../providers/profile_provider.dart';
+import '../../providers/transaction_provider.dart';
+
+import '../../widgets/dashboard/balance_summary_card.dart';
+import '../../widgets/transaction/transaction_tile.dart';
 import '../../widgets/common/empty_state.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -12,88 +18,82 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    final profile = context.select(
-      (ProfileProvider provider) => provider.profile,
+    final provider = context.watch<TransactionProvider>();
+    final currencyCode = context.select<ProfileProvider, String?>(
+      (provider) => provider.profile?.currencyCode,
     );
 
-    final currencyCode = profile?.currencyCode ?? 'INR';
+    final theme = Theme.of(context);
 
-    final formatter = NumberFormat.simpleCurrency(name: currencyCode);
+    // Error state.
+    if (provider.status == TransactionStatus.error) {
+      return EmptyState(
+        icon: Icons.error_outline,
+        title: 'Unable to load dashboard',
+        description:
+            provider.errorMessage ?? 'Something went wrong. Please try again.',
+        actionLabel: 'Retry',
+        onAction: () => provider.retry(),
+      );
+    }
 
-    // Temporary values until financial features are ready.
-    final balance = formatter.format(0);
-    final income = formatter.format(0);
-    final expenses = formatter.format(0);
+    // Loading state.
+    if (provider.status != TransactionStatus.loaded || currencyCode == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    // Financial summary.
+    final summary = provider.summary;
+
+    final balance = MoneyFormatter.format(
+      summary.balanceMinor,
+      currencyCode: currencyCode,
+    );
+
+    final income = MoneyFormatter.format(
+      summary.incomeMinor,
+      currencyCode: currencyCode,
+    );
+
+    final expense = MoneyFormatter.format(
+      summary.expenseMinor,
+      currencyCode: currencyCode,
+    );
+
+    final recentTransactions = provider.recentTransactions;
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
       children: [
-        Text('Welcome back', style: theme.textTheme.bodyMedium),
-        const SizedBox(height: 4),
-        Text(
-          profile?.displayName ?? 'User',
-          style: theme.textTheme.headlineSmall,
-        ),
-        const SizedBox(height: 24),
-
+        Text('Financial overview', style: theme.textTheme.headlineSmall),
+        const SizedBox(height: 16),
+        // Main balance card.
+        BalanceSummaryCard(balance: balance, income: income, expense: expense),
+        const SizedBox(height: 16),
+        // Transaction count.
         Card(
-          color: theme.colorScheme.primary,
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Total balance',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onPrimary,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  balance,
-                  style: theme.textTheme.headlineLarge?.copyWith(
-                    color: theme.colorScheme.onPrimary,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
+          child: ListTile(
+            leading: const Icon(Icons.receipt_long_outlined),
+
+            title: const Text('Recorded transactions'),
+
+            trailing: Text(
+              '${summary.transactionCount}',
+              style: theme.textTheme.titleLarge,
             ),
           ),
         ),
-
-        const SizedBox(height: 16),
-
-        Row(
-          children: [
-            Expanded(
-              child: _SummaryCard(
-                label: 'Income',
-                amount: income,
-                icon: Icons.south_west,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _SummaryCard(
-                label: 'Expenses',
-                amount: expenses,
-                icon: Icons.north_east,
-              ),
-            ),
-          ],
-        ),
-
         const SizedBox(height: 24),
 
+        // Recent transactions header.
         Row(
           children: [
             Expanded(
               child: Text(
                 'Recent transactions',
-                style: theme.textTheme.titleMedium,
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
             TextButton(
@@ -102,48 +102,36 @@ class HomeScreen extends StatelessWidget {
             ),
           ],
         ),
+        const SizedBox(height: 8),
 
-        const EmptyState(
-          icon: Icons.receipt_long_outlined,
-          title: 'No transactions yet',
-          description:
-              'Your recent financial activity '
-              'will appear here.',
-        ),
+        // Empty state.
+        if (recentTransactions.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 24),
+            child: EmptyState(
+              icon: Icons.receipt_long_outlined,
+              title: 'No transactions yet',
+              description:
+                  'Add your first income or expense '
+                  'to start tracking your finances.',
+            ),
+          )
+        else
+          // Recent transaction items.
+          ...recentTransactions.map(
+            (transaction) => TransactionTile(
+              key: ValueKey(transaction.id),
+              transaction: transaction,
+              onTap: () {
+                Navigator.pushNamed(
+                  context,
+                  AppRoutes.transactionDetails,
+                  arguments: transaction.id,
+                );
+              },
+            ),
+          ),
       ],
-    );
-  }
-}
-
-class _SummaryCard extends StatelessWidget {
-  final String label;
-  final String amount;
-  final IconData icon;
-
-  const _SummaryCard({
-    required this.label,
-    required this.amount,
-    required this.icon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon),
-            const SizedBox(height: 12),
-            Text(label, style: theme.textTheme.bodyMedium),
-            const SizedBox(height: 4),
-            Text(amount, style: theme.textTheme.titleLarge),
-          ],
-        ),
-      ),
     );
   }
 }
